@@ -22,4 +22,9 @@ public class LogController {
             @RequestParam(required = false) String module) {
         return Result.success(logService.getPage(current, size, username, module));
     }
+
+    @GetMapping("/today-count")
+    public Result<Long> getTodayCount() {
+        return Result.success(logService.getTodayCount());
+    }
 }

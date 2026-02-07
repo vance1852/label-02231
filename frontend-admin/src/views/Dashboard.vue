@@ -22,10 +22,6 @@
           <div class="stat-info">
             <div class="stat-value">
               <span class="number">{{ item.value }}</span>
-              <span class="trend" :class="item.trend > 0 ? 'up' : 'down'" v-if="item.trend">
-                <el-icon><component :is="item.trend > 0 ? 'TrendCharts' : 'TrendCharts'" /></el-icon>
-                {{ Math.abs(item.trend) }}%
-              </span>
             </div>
             <div class="stat-title">{{ item.title }}</div>
           </div>
@@ -121,7 +117,8 @@ import { useUserStore } from '@/stores/user'
 import { getStudentPage } from '@/api/student'
 import { getAllClasses } from '@/api/class'
 import { getUserPage } from '@/api/user'
-import { User, School, UserFilled, Document, Calendar, ArrowRight, TrendCharts } from '@element-plus/icons-vue'
+import { getTodayLogCount } from '@/api/log'
+import { User, School, UserFilled, Document, Calendar, ArrowRight } from '@element-plus/icons-vue'
 
 const userStore = useUserStore()
 
@@ -140,28 +137,24 @@ const stats = ref([
     title: '学生总数', 
     value: 0, 
     icon: User, 
-    trend: 12,
     chartPath: 'M0,40 L10,35 L20,38 L30,30 L40,32 L50,25 L60,28 L70,20 L80,22 L90,15 L100,10 L100,40 Z'
   },
   { 
     title: '班级数量', 
     value: 0, 
     icon: School, 
-    trend: 5,
     chartPath: 'M0,40 L10,38 L20,35 L30,36 L40,30 L50,32 L60,28 L70,25 L80,20 L90,22 L100,18 L100,40 Z'
   },
   { 
     title: '系统用户', 
     value: 0, 
     icon: UserFilled, 
-    trend: 8,
     chartPath: 'M0,40 L10,32 L20,35 L30,28 L40,30 L50,22 L60,25 L70,18 L80,20 L90,12 L100,15 L100,40 Z'
   },
   { 
     title: '今日操作', 
     value: 0, 
     icon: Document, 
-    trend: -3,
     chartPath: 'M0,40 L10,30 L20,32 L30,25 L40,28 L50,20 L60,22 L70,15 L80,18 L90,10 L100,12 L100,40 Z'
   }
 ])
@@ -171,16 +164,17 @@ const classStats = ref([])
 
 onMounted(async () => {
   try {
-    const [studentData, classData, userData] = await Promise.all([
+    const [studentData, classData, userData, todayCount] = await Promise.all([
       getStudentPage({ current: 1, size: 5 }),
       getAllClasses(),
-      getUserPage({ current: 1, size: 100 })
+      getUserPage({ current: 1, size: 100 }),
+      getTodayLogCount()
     ])
     
     stats.value[0].value = studentData.total || 0
     stats.value[1].value = classData?.length || 0
     stats.value[2].value = userData.total || 0
-    stats.value[3].value = Math.floor(Math.random() * 50) + 10
+    stats.value[3].value = todayCount || 0
     
     recentStudents.value = studentData.records || []
     classStats.value = classData || []
@@ -292,26 +286,6 @@ onMounted(async () => {
       font-size: 32px;
       font-weight: 700;
       color: var(--text-primary);
-    }
-    
-    .trend {
-      display: flex;
-      align-items: center;
-      gap: 2px;
-      font-size: 12px;
-      font-weight: 600;
-      padding: 2px 6px;
-      border-radius: 4px;
-      
-      &.up {
-        color: #10b981;
-        background: #d1fae5;
-      }
-      
-      &.down {
-        color: #ef4444;
-        background: #fee2e2;
-      }
     }
   }
   
