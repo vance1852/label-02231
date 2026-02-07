@@ -66,7 +66,6 @@
             
             <div class="login-options">
               <el-checkbox v-model="rememberMe">记住我</el-checkbox>
-              <a href="#" class="forgot-link">忘记密码？</a>
             </div>
             
             <el-form-item>
@@ -325,20 +324,7 @@ const handleLogin = async () => {
 }
 
 .login-options {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
   margin-bottom: 24px;
-  
-  .forgot-link {
-    color: #6366f1;
-    font-size: 13px;
-    text-decoration: none;
-    
-    &:hover {
-      text-decoration: underline;
-    }
-  }
 }
 
 .login-btn {
