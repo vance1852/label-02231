@@ -138,12 +138,6 @@ body,
   --el-button-hover-border-color: var(--el-color-primary-dark-2);
   border-radius: var(--radius);
   font-weight: 500;
-  transition: all 0.2s ease;
-
-  &:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4);
-  }
 }
 
 .el-button {

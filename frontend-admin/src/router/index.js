@@ -35,7 +35,7 @@ const routes = [
         path: "users",
         name: "Users",
         component: () => import("@/views/Users.vue"),
-        meta: { title: "用户管理", icon: "UserFilled" },
+        meta: { title: "用户管理", icon: "UserFilled", requireAdmin: true },
       },
       {
         path: "logs",
@@ -69,6 +69,8 @@ router.beforeEach((to, from, next) => {
   const userStore = useUserStore();
   if (to.path !== "/login" && !userStore.token) {
     next("/login");
+  } else if (to.meta.requireAdmin && userStore.userInfo.role !== "ADMIN") {
+    next("/dashboard");
   } else {
     next();
   }

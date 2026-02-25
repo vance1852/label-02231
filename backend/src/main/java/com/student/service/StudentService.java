@@ -43,7 +43,9 @@ public class StudentService {
             throw new BusinessException("学号已存在");
         }
         Student student = BeanUtil.copyProperties(dto, Student.class);
-        student.setStatus(1);
+        if (student.getStatus() == null) {
+            student.setStatus(1);
+        }
         studentMapper.insert(student);
         
         if (student.getClassId() != null) {

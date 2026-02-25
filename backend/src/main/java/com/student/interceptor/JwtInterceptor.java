@@ -33,6 +33,7 @@ public class JwtInterceptor implements HandlerInterceptor {
 
         UserContext.setUserId(jwtUtil.getUserId(token));
         UserContext.setUsername(jwtUtil.getUsername(token));
+        UserContext.setRole(jwtUtil.getRole(token));
         return true;
     }
 

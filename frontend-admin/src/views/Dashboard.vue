@@ -14,7 +14,7 @@
     
     <!-- 统计卡片 -->
     <el-row :gutter="20" class="stats-row">
-      <el-col :xs="24" :sm="12" :lg="6" v-for="(item, index) in stats" :key="item.title">
+      <el-col :xs="24" :sm="12" :lg="isAdmin ? 6 : 8" v-for="(item, index) in visibleStats" :key="item.title">
         <div class="stat-card" :class="`stat-card-${index + 1}`">
           <div class="stat-icon">
             <el-icon :size="24"><component :is="item.icon" /></el-icon>
@@ -121,6 +121,7 @@ import { getTodayLogCount } from '@/api/log'
 import { User, School, UserFilled, Document, Calendar, ArrowRight } from '@element-plus/icons-vue'
 
 const userStore = useUserStore()
+const isAdmin = computed(() => userStore.userInfo.role === 'ADMIN')
 
 const currentDate = computed(() => {
   const now = new Date()
@@ -132,52 +133,60 @@ const currentDate = computed(() => {
   })
 })
 
-const stats = ref([
+const allStats = ref([
   { 
-    title: '学生总数', 
-    value: 0, 
-    icon: User, 
+    title: '学生总数', value: 0, icon: User, adminOnly: false,
     chartPath: 'M0,40 L10,35 L20,38 L30,30 L40,32 L50,25 L60,28 L70,20 L80,22 L90,15 L100,10 L100,40 Z'
   },
   { 
-    title: '班级数量', 
-    value: 0, 
-    icon: School, 
+    title: '班级数量', value: 0, icon: School, adminOnly: false,
     chartPath: 'M0,40 L10,38 L20,35 L30,36 L40,30 L50,32 L60,28 L70,25 L80,20 L90,22 L100,18 L100,40 Z'
   },
   { 
-    title: '系统用户', 
-    value: 0, 
-    icon: UserFilled, 
+    title: '系统用户', value: 0, icon: UserFilled, adminOnly: true,
     chartPath: 'M0,40 L10,32 L20,35 L30,28 L40,30 L50,22 L60,25 L70,18 L80,20 L90,12 L100,15 L100,40 Z'
   },
   { 
-    title: '今日操作', 
-    value: 0, 
-    icon: Document, 
+    title: '今日操作', value: 0, icon: Document, adminOnly: false,
     chartPath: 'M0,40 L10,30 L20,32 L30,25 L40,28 L50,20 L60,22 L70,15 L80,18 L90,10 L100,12 L100,40 Z'
   }
 ])
+
+const visibleStats = computed(() =>
+  allStats.value.filter(item => !item.adminOnly || isAdmin.value)
+)
 
 const recentStudents = ref([])
 const classStats = ref([])
 
 onMounted(async () => {
   try {
-    const [studentData, classData, userData, todayCount] = await Promise.all([
+    const promises = [
       getStudentPage({ current: 1, size: 5 }),
       getAllClasses(),
-      getUserPage({ current: 1, size: 100 }),
       getTodayLogCount()
-    ])
+    ]
+    if (isAdmin.value) {
+      promises.push(getUserPage({ current: 1, size: 100 }))
+    }
+
+    const results = await Promise.all(promises)
     
-    stats.value[0].value = studentData.total || 0
-    stats.value[1].value = classData?.length || 0
-    stats.value[2].value = userData.total || 0
-    stats.value[3].value = todayCount || 0
+    allStats.value[0].value = results[0].total || 0
+    allStats.value[1].value = results[1]?.length || 0
     
-    recentStudents.value = studentData.records || []
-    classStats.value = classData || []
+    // 后端 getTodayCount 已按角色自动过滤
+    if (!isAdmin.value) {
+      allStats.value[3].title = '我的今日操作'
+    }
+    allStats.value[3].value = results[2] || 0
+    
+    if (isAdmin.value && results[3]) {
+      allStats.value[2].value = results[3].total || 0
+    }
+    
+    recentStudents.value = results[0].records || []
+    classStats.value = results[1] || []
   } catch (e) {
     console.error('Failed to load dashboard data:', e)
   }
@@ -200,247 +209,100 @@ onMounted(async () => {
   color: #fff;
   
   .welcome-content {
-    h1 {
-      font-size: 24px;
-      font-weight: 700;
-      margin-bottom: 8px;
-    }
-    
-    p {
-      opacity: 0.9;
-      font-size: 14px;
-    }
+    h1 { font-size: 24px; font-weight: 700; margin-bottom: 8px; }
+    p { opacity: 0.9; font-size: 14px; }
   }
   
   .welcome-date {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 10px 16px;
-    background: rgba(255, 255, 255, 0.2);
-    border-radius: 8px;
-    font-size: 14px;
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 16px; background: rgba(255, 255, 255, 0.2);
+    border-radius: 8px; font-size: 14px;
   }
 }
 
-.stats-row {
-  margin-bottom: 24px;
-}
+.stats-row { margin-bottom: 24px; }
 
 .stat-card {
-  position: relative;
-  padding: 24px;
-  border-radius: var(--radius-md);
-  background: #fff;
-  border: 1px solid var(--border-color);
-  overflow: hidden;
-  transition: all 0.3s ease;
+  position: relative; padding: 24px; border-radius: var(--radius-md);
+  background: #fff; border: 1px solid var(--border-color);
+  overflow: hidden; transition: all 0.3s ease;
   
-  &:hover {
-    transform: translateY(-4px);
-    box-shadow: var(--shadow-lg);
-  }
+  &:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); }
   
-  &-1 {
-    .stat-icon { background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); }
-    .stat-chart { color: #6366f1; }
-  }
-  
-  &-2 {
-    .stat-icon { background: linear-gradient(135deg, #10b981 0%, #34d399 100%); }
-    .stat-chart { color: #10b981; }
-  }
-  
-  &-3 {
-    .stat-icon { background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%); }
-    .stat-chart { color: #f59e0b; }
-  }
-  
-  &-4 {
-    .stat-icon { background: linear-gradient(135deg, #ef4444 0%, #f87171 100%); }
-    .stat-chart { color: #ef4444; }
-  }
+  &-1 { .stat-icon { background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); } .stat-chart { color: #6366f1; } }
+  &-2 { .stat-icon { background: linear-gradient(135deg, #10b981 0%, #34d399 100%); } .stat-chart { color: #10b981; } }
+  &-3 { .stat-icon { background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%); } .stat-chart { color: #f59e0b; } }
+  &-4 { .stat-icon { background: linear-gradient(135deg, #ef4444 0%, #f87171 100%); } .stat-chart { color: #ef4444; } }
   
   .stat-icon {
-    width: 48px;
-    height: 48px;
-    border-radius: 12px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #fff;
-    margin-bottom: 16px;
+    width: 48px; height: 48px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; margin-bottom: 16px;
   }
-  
-  .stat-info {
-    position: relative;
-    z-index: 1;
-  }
-  
+  .stat-info { position: relative; z-index: 1; }
   .stat-value {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-    
-    .number {
-      font-size: 32px;
-      font-weight: 700;
-      color: var(--text-primary);
-    }
+    display: flex; align-items: baseline; gap: 8px;
+    .number { font-size: 32px; font-weight: 700; color: var(--text-primary); }
   }
-  
-  .stat-title {
-    font-size: 14px;
-    color: var(--text-secondary);
-    margin-top: 4px;
-  }
-  
+  .stat-title { font-size: 14px; color: var(--text-secondary); margin-top: 4px; }
   .stat-chart {
-    position: absolute;
-    bottom: 0;
-    right: 0;
-    width: 50%;
-    height: 60px;
-    
-    svg {
-      width: 100%;
-      height: 100%;
-    }
+    position: absolute; bottom: 0; right: 0; width: 50%; height: 60px;
+    svg { width: 100%; height: 100%; }
   }
 }
 
 .data-card {
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-color);
-  margin-bottom: 20px;
-  
-  :deep(.el-card__header) {
-    padding: 16px 20px;
-    border-bottom: 1px solid var(--border-color);
-  }
-  
-  :deep(.el-card__body) {
-    padding: 0;
-  }
-  
+  border-radius: var(--radius-md); border: 1px solid var(--border-color); margin-bottom: 20px;
+  :deep(.el-card__header) { padding: 16px 20px; border-bottom: 1px solid var(--border-color); }
+  :deep(.el-card__body) { padding: 0; }
   .card-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    
+    display: flex; justify-content: space-between; align-items: center;
     .header-title {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-weight: 600;
-      color: var(--text-primary);
-      
-      .el-icon {
-        color: var(--el-color-primary);
-      }
+      display: flex; align-items: center; gap: 8px;
+      font-weight: 600; color: var(--text-primary);
+      .el-icon { color: var(--el-color-primary); }
     }
   }
-  
   :deep(.el-table) {
     --el-table-header-bg-color: #fafbfc;
-    
-    th.el-table__cell {
-      font-weight: 600;
-      font-size: 12px;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      color: var(--text-secondary);
-    }
+    th.el-table__cell { font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-secondary); }
   }
-  
   .student-no {
-    font-family: 'SF Mono', Monaco, monospace;
-    font-size: 13px;
-    color: var(--el-color-primary);
-    background: var(--el-color-primary-light-9);
-    padding: 2px 8px;
-    border-radius: 4px;
+    font-family: 'SF Mono', Monaco, monospace; font-size: 13px;
+    color: var(--el-color-primary); background: var(--el-color-primary-light-9);
+    padding: 2px 8px; border-radius: 4px;
   }
-  
   .student-info {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    
-    .student-avatar {
-      background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
-      color: #fff;
-      font-size: 14px;
-    }
+    display: flex; align-items: center; gap: 10px;
+    .student-avatar { background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); color: #fff; font-size: 14px; }
   }
 }
 
 .class-list {
   padding: 8px 0;
-  
   .class-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 16px 20px;
-    border-bottom: 1px solid var(--border-color);
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 16px 20px; border-bottom: 1px solid var(--border-color);
     transition: background 0.2s;
-    
-    &:last-child {
-      border-bottom: none;
-    }
-    
-    &:hover {
-      background: var(--bg-color-secondary);
-    }
-    
+    &:last-child { border-bottom: none; }
+    &:hover { background: var(--bg-color-secondary); }
     .class-info {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      
+      display: flex; align-items: center; gap: 12px;
       .class-icon {
-        width: 40px;
-        height: 40px;
+        width: 40px; height: 40px;
         background: linear-gradient(135deg, #10b981 0%, #34d399 100%);
-        border-radius: 10px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: #fff;
+        border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #fff;
       }
-      
       .class-detail {
-        display: flex;
-        flex-direction: column;
-        
-        .class-name {
-          font-weight: 600;
-          color: var(--text-primary);
-        }
-        
-        .class-teacher {
-          font-size: 12px;
-          color: var(--text-muted);
-          margin-top: 2px;
-        }
+        display: flex; flex-direction: column;
+        .class-name { font-weight: 600; color: var(--text-primary); }
+        .class-teacher { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
       }
     }
-    
     .class-count {
       text-align: right;
-      
-      .count-number {
-        font-size: 24px;
-        font-weight: 700;
-        color: var(--text-primary);
-      }
-      
-      .count-label {
-        font-size: 12px;
-        color: var(--text-muted);
-        margin-left: 2px;
-      }
+      .count-number { font-size: 24px; font-weight: 700; color: var(--text-primary); }
+      .count-label { font-size: 12px; color: var(--text-muted); margin-left: 2px; }
     }
   }
 }

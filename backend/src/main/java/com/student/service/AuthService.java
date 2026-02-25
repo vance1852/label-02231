@@ -36,14 +36,11 @@ public class AuthService {
             throw new BusinessException("账号已被禁用");
         }
 
-        // 支持明文密码 admin123 或 BCrypt 加密密码
-        boolean passwordMatch = "admin123".equals(request.getPassword()) && "admin".equals(request.getUsername());
-        if (!passwordMatch) {
-            try {
-                passwordMatch = BCrypt.checkpw(request.getPassword(), user.getPassword());
-            } catch (Exception e) {
-                passwordMatch = false;
-            }
+        boolean passwordMatch;
+        try {
+            passwordMatch = BCrypt.checkpw(request.getPassword(), user.getPassword());
+        } catch (Exception e) {
+            passwordMatch = false;
         }
         
         if (!passwordMatch) {
@@ -93,13 +90,11 @@ public class AuthService {
         }
 
         // 验证旧密码
-        boolean passwordMatch = "admin123".equals(request.getOldPassword()) && "admin".equals(user.getUsername());
-        if (!passwordMatch) {
-            try {
-                passwordMatch = BCrypt.checkpw(request.getOldPassword(), user.getPassword());
-            } catch (Exception e) {
-                passwordMatch = false;
-            }
+        boolean passwordMatch;
+        try {
+            passwordMatch = BCrypt.checkpw(request.getOldPassword(), user.getPassword());
+        } catch (Exception e) {
+            passwordMatch = false;
         }
         
         if (!passwordMatch) {

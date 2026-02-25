@@ -63,10 +63,11 @@ CREATE TABLE operation_log (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='操作日志表';
 
 -- 初始化管理员账号 (密码: admin123)
+-- BCrypt hash generated for 'admin123'
 INSERT INTO sys_user (username, password, nickname, role, status) VALUES 
-('admin', '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iAt6Z5EH', '系统管理员', 'ADMIN', 1),
-('zhangwei', '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iAt6Z5EH', '张伟', 'USER', 1),
-('liming', '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iAt6Z5EH', '李明', 'USER', 1);
+('admin', '$2a$10$pTQxPFPJp2f20J4GPpTj2usqx5JYvJfO0tMNXeAlX15p2kv3zFVh.', '系统管理员', 'ADMIN', 1),
+('zhangwei', '$2a$10$pTQxPFPJp2f20J4GPpTj2usqx5JYvJfO0tMNXeAlX15p2kv3zFVh.', '张伟', 'USER', 1),
+('liming', '$2a$10$pTQxPFPJp2f20J4GPpTj2usqx5JYvJfO0tMNXeAlX15p2kv3zFVh.', '李明', 'USER', 1);
 
 -- 初始化班级数据
 INSERT INTO class_info (class_name, grade, teacher) VALUES 

@@ -4,14 +4,14 @@
     <div class="page-header">
       <div class="header-info">
         <h2>操作日志</h2>
-        <p>查看系统中的所有操作记录</p>
+        <p>{{ isAdmin ? '查看系统中的所有操作记录' : '查看您的操作记录' }}</p>
       </div>
     </div>
     
     <!-- 搜索区域 -->
     <el-card class="search-card" shadow="never">
       <el-form :inline="true" :model="searchForm" class="search-form">
-        <el-form-item label="操作人">
+        <el-form-item v-if="isAdmin" label="操作人">
           <el-input v-model="searchForm.username" placeholder="请输入操作人" clearable :prefix-icon="User" />
         </el-form-item>
         <el-form-item label="模块">
@@ -106,9 +106,13 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { Search, RefreshRight, User, Clock } from '@element-plus/icons-vue'
+import { useUserStore } from '@/stores/user'
 import { getLogPage } from '@/api/log'
+
+const userStore = useUserStore()
+const isAdmin = computed(() => userStore.userInfo.role === 'ADMIN')
 
 const loading = ref(false)
 const tableData = ref([])
@@ -119,7 +123,12 @@ const pagination = reactive({ current: 1, size: 10, total: 0 })
 const fetchData = async () => {
   loading.value = true
   try {
-    const data = await getLogPage({ ...searchForm, current: pagination.current, size: pagination.size })
+    const params = { module: searchForm.module, current: pagination.current, size: pagination.size }
+    // 只有管理员才传 username 搜索参数
+    if (isAdmin.value && searchForm.username) {
+      params.username = searchForm.username
+    }
+    const data = await getLogPage(params)
     tableData.value = data.records || []
     pagination.total = data.total || 0
   } finally {
@@ -134,11 +143,7 @@ const resetSearch = () => {
 }
 
 const getModuleType = (module) => {
-  const types = {
-    '学生管理': 'primary',
-    '班级管理': 'success',
-    '用户管理': 'warning'
-  }
+  const types = { '学生管理': 'primary', '班级管理': 'success', '用户管理': 'warning' }
   return types[module] || 'info'
 }
 
@@ -151,9 +156,7 @@ const getCostTimeType = (time) => {
 const formatMethod = (method) => {
   if (!method) return '-'
   const parts = method.split('.')
-  if (parts.length >= 2) {
-    return `${parts[parts.length - 2]}.${parts[parts.length - 1]}`
-  }
+  if (parts.length >= 2) return `${parts[parts.length - 2]}.${parts[parts.length - 1]}`
   return method
 }
 

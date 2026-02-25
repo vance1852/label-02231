@@ -83,12 +83,7 @@
           </el-form>
           
           <div class="login-footer">
-            <div class="divider">
-              <span>测试账号</span>
-            </div>
-            <div class="test-account">
-              <code>admin</code> / <code>admin123</code>
-            </div>
+            <p class="copyright">© 2026 学生管理系统</p>
           </div>
         </div>
       </div>
@@ -350,38 +345,10 @@ const handleLogin = async () => {
 .login-footer {
   margin-top: 32px;
   
-  .divider {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    margin-bottom: 16px;
-    
-    &::before,
-    &::after {
-      content: '';
-      flex: 1;
-      height: 1px;
-      background: #e2e8f0;
-    }
-    
-    span {
-      color: #94a3b8;
-      font-size: 12px;
-    }
-  }
-  
-  .test-account {
+  .copyright {
     text-align: center;
-    color: #64748b;
-    font-size: 13px;
-    
-    code {
-      background: #f1f5f9;
-      padding: 2px 8px;
-      border-radius: 4px;
-      font-family: 'SF Mono', Monaco, monospace;
-      color: #6366f1;
-    }
+    color: #94a3b8;
+    font-size: 12px;
   }
 }
 

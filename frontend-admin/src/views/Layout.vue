@@ -88,7 +88,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
 import { ElMessage } from 'element-plus'
@@ -103,13 +103,17 @@ const router = useRouter()
 const userStore = useUserStore()
 const isCollapsed = ref(false)
 
-const menuItems = [
+const allMenuItems = [
   { path: '/dashboard', title: '仪表盘', icon: Odometer },
   { path: '/students', title: '学生管理', icon: User },
   { path: '/classes', title: '班级管理', icon: School },
-  { path: '/users', title: '用户管理', icon: UserFilled },
+  { path: '/users', title: '用户管理', icon: UserFilled, adminOnly: true },
   { path: '/logs', title: '操作日志', icon: Document }
 ]
+
+const menuItems = computed(() =>
+  allMenuItems.filter(item => !item.adminOnly || userStore.userInfo.role === 'ADMIN')
+)
 
 const handleCommand = (command) => {
   if (command === 'logout') {

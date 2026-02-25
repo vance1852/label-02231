@@ -58,4 +58,8 @@ public class JwtUtil {
     public String getUsername(String token) {
         return parseToken(token).getSubject();
     }
+
+    public String getRole(String token) {
+        return parseToken(token).get("role", String.class);
+    }
 }
