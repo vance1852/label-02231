@@ -15,7 +15,7 @@
     <el-card class="search-card" shadow="never">
       <el-form :inline="true" :model="searchForm" class="search-form">
         <el-form-item label="班级名称">
-          <el-input v-model="searchForm.className" placeholder="请输入班级名称" clearable :prefix-icon="School" />
+          <el-input v-model="searchForm.className" placeholder="请输入班级名称" clearable :prefix-icon="School" style="width: 220px" />
         </el-form-item>
         <el-form-item>
           <el-button type="primary" @click="fetchData" :icon="Search">搜索</el-button>
